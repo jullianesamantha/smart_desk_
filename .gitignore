@@ -1,0 +1,13 @@
+# Secrets
+SE/include/secrets.h
+backend/.env
+# Local data and backups (study history)
+backend/data/
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+# Build output
+SE/.pio/
+backend/demo-data/

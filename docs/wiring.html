@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Desk Wiring</title>
+<meta name="claude:search" content="Hardware wiring for a smart study desk built on an Arduino UNO R4 WiFi. A colour-coded wiring diagram, an electrical schematic and a pin-by-pin connection table for a DHT11, PIR, HC-SR04, KY-038, TM1637 display, coin vibration motor with transistor driver, relay, three buttons and an LED. Reads like an engineering drawing sheet or a Fritzing breadboard view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an engineer's drawing sheet: exact, calm, every wire accounted for.
+   IDEA: a printed wiring sheet with a title block, like a Fritzing export pinned above a workbench.
+   PICTURE: the Uno in Arduino teal with every module around it, wires in true colours to rails and pins.
+   COLOUR and TYPE: drafting white, ink, Arduino teal; wire hues only on wires. IBM Plex Sans and Mono.
+   LAYOUT: title block, wiring diagram full width, schematic, pin table, notes. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#111518);--ink:light-dark(#16212a,#e3e9ec);--mute:light-dark(#5b6670,#9aa6ae);--line:light-dark(#d8dde0,#2a3237);--panel:light-dark(#ffffff,#182025);--teal:#00878f;--board:light-dark(#00878f,#006f76);--gnd:light-dark(#2b2b2b,#b9c0c4);--v5:#d62828;--part:light-dark(#eef1f2,#222b31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1,h2{line-height:1.08;text-wrap:balance;margin:0;font-weight:600}h1{font-size:clamp(30px,4.2vw,46px)}h2{font-size:clamp(22px,2.6vw,30px)}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:18px}
+.head p{margin:10px 0 0;color:var(--mute);max-width:62ch}
+.block{display:grid;grid-template-columns:auto auto;gap:2px 16px;font-size:13px;border:1px solid var(--ink);padding:10px 14px}
+.block span{color:var(--mute)}
+@media(max-width:700px){.head{grid-template-columns:1fr}}
+</style>
+<header class="band" style="padding-bottom:0">
+  <div class="head">
+    <div>
+      <h1>Smart desk wiring: Arduino UNO R4 WiFi</h1>
+      <p>Every sensor and output runs on one 5 V supply from the laptop's USB port. The alarm follows the team's circuit slides: a coin vibration motor on A1 through an NPN transistor, and the end-of-timer LED switched by the relay on D13. Pins match the firmware (<span class="mono">smart_desk.ino</span>).</p>
+    </div>
+    <div class="block" aria-label="Drawing details">
+      <span>Board</span><b>Arduino UNO R4 WiFi</b>
+      <span>Supply</span><b>5 V via USB</b>
+      <span>Parts</span><b>11</b>
+      <span>Signal pins</span><b>12 used</b>
+    </div>
+  </div>
+</header>
+
+<style>
+.fig{margin:0;background:var(--panel);border:1px solid var(--line);padding:clamp(8px,2vw,20px)}
+.fig svg{display:block;width:100%;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:12px;max-width:80ch}
+.sec{display:grid;gap:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+svg text{fill:var(--ink);font-family:"IBM Plex Sans",sans-serif}
+svg .pl{font:500 11px "IBM Plex Mono",monospace;fill:var(--ink)}
+svg .sm{font-size:11px;fill:var(--mute)}
+svg .tt{font-size:13px;font-weight:600}
+svg .part{fill:var(--part);stroke:var(--ink);stroke-width:1.2}
+svg .ink{stroke:var(--ink);fill:none;stroke-width:1.6}
+svg .gnd{stroke:var(--gnd)}
+svg .v5{stroke:var(--v5)}
+</style>
+<section class="band sec" aria-labelledby="w-t">
+  <h2 id="w-t">Wiring diagram</h2>
+  <div class="legend"><span><i style="background:var(--v5)"></i>5 V</span><span><i style="background:var(--gnd)"></i>GND</span><span>Other colours: one signal each, labelled at both ends</span></div>
+  <figure class="fig">
+    <svg id="wiring" viewBox="0 0 1240 800" role="img" aria-label="Wiring diagram: the Arduino Uno with relay and its end-of-timer LED, three buttons, TM1637 display, HC-SR04, PIR and DHT11 above it on a shared 5 V and GND rail, and the KY-038 sound sensor and the transistor-driven coin vibration motor below it."></svg>
+    <figcaption>Modules above the board share the top rails; the sound sensor and the motor driver use the bottom rails. Both rail pairs come from the Uno's 5V and GND pins. D8, D9 and A2 stay unconnected.</figcaption>
+  </figure>
+</section>
+
+<section class="band sec" aria-labelledby="s-t">
+  <h2 id="s-t">Schematic</h2>
+  <figure class="fig">
+    <svg id="schem" viewBox="0 0 1240 900" role="img" aria-label="Schematic: Arduino UNO R4 WiFi block with sensor modules on D2 to D7, buttons on D10 to D12 to ground, relay on D13 switching 5 V through 220 ohms to the LED, sound sensor on A0, and A1 driving an NPN transistor through 1 kilohm that switches the coin vibration motor with a 1N4007 diode across it."></svg>
+    <figcaption>Modules are drawn as blocks with their header pins; discrete parts use standard symbols. Buttons need no resistors: the firmware turns on the Uno's internal pull-ups, so a press reads LOW.</figcaption>
+  </figure>
+</section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--ink)}
+td.pin{font-family:"IBM Plex Mono",monospace;white-space:nowrap;font-weight:500}
+td .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+</style>
+<section class="band sec" aria-labelledby="t-t">
+  <h2 id="t-t">Pin table</h2>
+  <table class="stack"><thead><tr><th>Uno pin</th><th>Part</th><th>Part pin</th><th>Mode</th><th>Notes</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+
+<style>
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 32px}
+.notes div{border-top:1px solid var(--ink);padding-top:10px}
+.notes h3{font-size:16px;margin:0 0 4px;font-weight:600}
+.notes p{margin:0;color:var(--mute);font-size:15px}
+</style>
+<section class="band sec" aria-labelledby="n-t">
+  <h2 id="n-t">Notes for building and checking</h2>
+  <div class="notes">
+    <div><h3>Power budget</h3><p>About 250 mA at most: the coin motor 60–90 mA (up to 120 mA at start-up), the relay coil roughly 70 mA, the display up to 30 mA, the HC-SR04 15 mA, the rest a few mA each. A laptop USB port supplies 500 mA, so no external supply is needed.</p></div>
+    <div><h3>Motor driver on A1</h3><p>The motor needs more current than a pin can give (the R4 is rated about 8 mA per pin), so A1 only switches an NPN transistor: (5 V − 0.7 V) / 1 kΩ ≈ 4.3 mA base current. The 1N4007 across the motor, stripe to +5 V, absorbs the spike when the motor turns off.</p></div>
+    <div><h3>Relay on D13</h3><p>D13 only drives the relay module's input; the contacts are isolated. COM goes to +5 V, NO through 220 Ω to the LED. Set <span class="mono">RELAY_ACTIVE_LOW</span> in the firmware if your module turns on when IN is LOW.</p></div>
+    <div><h3>When the alarm runs</h3><p>For 10 s at the end of a session, and when the ultrasonic sensor reads closer than the minimum distance for 10 s while the timer runs. The motor pulses 400 ms on, 300 ms off; any button stops it. The LED gets (5 V − 2 V) / 220 Ω ≈ 13.6 mA.</p></div>
+    <div><h3>Shared GND</h3><p>Every module's GND must reach the Uno's GND. A missing ground is the most common reason a sensor reads nonsense or the display stays dark.</p></div>
+    <div><h3>Unused pins</h3><p>D0 and D1 stay free (serial). D8 and D9 are free. A2 is read for a random seed at start-up, so leave it unconnected.</p></div>
+  </div>
+</section>
+
+<script>
+{
+const NET = {
+  D13:{c:"#7b3fb5",part:"Relay module",pp:"IN",mode:"Output",note:"On with the alarm: COM (5 V) to NO lights the LED through 220 Ω"},
+  D12:{c:"#2f80c8",part:"Button −1 min",pp:"Leg 1",mode:"Input, pull-up",note:"Other leg to GND"},
+  D11:{c:"#1e9e6a",part:"Button +1 min",pp:"Leg 1",mode:"Input, pull-up",note:"Other leg to GND"},
+  D10:{c:"#e07b00",part:"Button start/pause",pp:"Leg 1",mode:"Input, pull-up",note:"Hold 0.8 s to restart the timer"},
+  D7:{c:"#8d6e00",part:"TM1637 display",pp:"DIO",mode:"Output",note:""},
+  D6:{c:"#0097a7",part:"TM1637 display",pp:"CLK",mode:"Output",note:""},
+  D5:{c:"#5d7f1f",part:"HC-SR04",pp:"ECHO",mode:"Input",note:"Pulse width = distance"},
+  D4:{c:"#b5651d",part:"HC-SR04",pp:"TRIG",mode:"Output",note:"10 µs trigger pulse"},
+  D3:{c:"#6a5acd",part:"PIR sensor",pp:"OUT",mode:"Input",note:"HIGH on motion"},
+  D2:{c:"#d4a000",part:"DHT11 module",pp:"DATA",mode:"Input/output",note:"Module has its own pull-up"},
+  A0:{c:"#00897b",part:"KY-038 sound sensor",pp:"AO",mode:"Analog input",note:"DO left unconnected"},
+  A1:{c:"#c2185b",part:"NPN transistor → coin vibration motor",pp:"Base (via 1 kΩ)",mode:"Output",note:"Pulsed 400/300 ms for 10 s: end of session, or 10 s of slumping; motor between 5 V and collector, 1N4007 across it"},
+};
+const POWER = [
+  ["5V","All modules","VCC / +","Supply","Through the 5 V rails"],
+  ["GND","All modules, buttons, LED, transistor emitter","GND / −","Ground","Through the GND rails"],
+  ["D8, D9","—","—","Unused","Free"],
+  ["USB","Laptop","—","Power + backup link","Reports go over Wi-Fi; the same line is printed on USB"],
+];
+const ORDER=["D2","D3","D4","D5","D6","D7","D10","D11","D12","D13","A0","A1"];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[m]);
+document.getElementById("rows").innerHTML=ORDER.map(p=>{const n=NET[p];return `<tr><td class="pin"><span class="sw" style="background:${n.c}"></span>${p}</td><td>${esc(n.part)}</td><td>${esc(n.pp)}</td><td>${n.mode}</td><td>${esc(n.note)}</td></tr>`}).join("")+
+  POWER.map(r=>`<tr><td class="pin"><span class="sw" style="background:${r[0]==="5V"?"var(--v5)":r[0]==="GND"?"var(--gnd)":"transparent"}"></span>${r[0]}</td>${r.slice(1).map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("");
+
+/* ---------- wiring diagram ---------- */
+const HX={D13:560,D12:590,D11:620,D10:650,D9:680,D8:710,D7:760,D6:790,D5:820,D4:850,D3:880,D2:910};
+const BX={"3V3":560,"5V":590,"GND":620,"GND2":650,"VIN":680,A0:760,A1:790,A2:820,A3:850,A4:880,A5:910};
+const R5=215,RG=229,BT=380,BB=580,PY=190;
+const comps=[
+  {x:20,w:180,t:"Relay module",pins:[["IN","D13"],["VCC","V"],["GND","G"],["COM","V"],["NO","LED"]],icon:"relay"},
+  {x:215,w:110,t:"End LED",pins:[["in","LED"],["GND","G"]],icon:"led"},
+  {x:340,w:170,t:"Buttons",pins:[["S/P","D10"],["","G"],["+1","D11"],["","G"],["−1","D12"],["","G"]],icon:"btn"},
+  {x:525,w:160,t:"TM1637 display",pins:[["CLK","D6"],["DIO","D7"],["VCC","V"],["GND","G"]],icon:"disp"},
+  {x:700,w:180,t:"HC-SR04",pins:[["VCC","V"],["TRIG","D4"],["ECHO","D5"],["GND","G"]],icon:"sonar"},
+  {x:895,w:130,t:"PIR sensor",pins:[["VCC","V"],["OUT","D3"],["GND","G"]],icon:"pir"},
+  {x:1040,w:180,t:"DHT11 module",pins:[["VCC","V"],["DATA","D2"],["GND","G"]],icon:"dht"},
+];
+const icon=(k,x,w)=>{const cx=x+w/2;switch(k){
+  case "relay":return `<rect x="${x+20}" y="92" width="${w-40}" height="56" rx="4" fill="#1f5fa8"/><rect x="${x+30}" y="102" width="44" height="36" rx="3" fill="#2f7fd8"/><circle cx="${x+w-40}" cy="120" r="7" fill="#e33"/>`;
+  case "btn":return [0,1,2].map(i=>`<rect x="${x+18+i*55}" y="98" width="34" height="34" rx="4" fill="#cfd4d6" stroke="#555"/><circle cx="${x+35+i*55}" cy="115" r="10" fill="#222"/>`).join("");
+  case "led":return `<rect x="${x+16}" y="104" width="40" height="14" rx="4" fill="#d9c29a" stroke="#7a6a4a"/><rect x="${x+26}" y="104" width="4" height="14" fill="#d32f2f"/><rect x="${x+34}" y="104" width="4" height="14" fill="#d32f2f"/><rect x="${x+42}" y="104" width="4" height="14" fill="#5d4037"/><text x="${x+36}" y="138" text-anchor="middle" class="sm">220 Ω</text><path d="M${x+68} 132 v-18 a12 12 0 0 1 24 0 v18z" fill="#e53935" stroke="#8b1a1a"/>`;
+  case "disp":return `<rect x="${x+14}" y="94" width="${w-28}" height="50" rx="4" fill="#111"/><text x="${cx}" y="131" text-anchor="middle" style="fill:#ff3b30;font:600 30px 'IBM Plex Mono',monospace">25:00</text>`;
+  case "sonar":return `<rect x="${x+14}" y="92" width="${w-28}" height="56" rx="4" fill="#1f5fa8"/><circle cx="${x+62}" cy="120" r="22" fill="#c9ced1" stroke="#555"/><circle cx="${x+w-62}" cy="120" r="22" fill="#c9ced1" stroke="#555"/>`;
+  case "pir":return `<rect x="${x+30}" y="104" width="${w-60}" height="44" rx="3" fill="#1d6b3a"/><path d="M${cx-26} 108 a26 26 0 0 1 52 0z" fill="#f4f4f0" stroke="#999"/>`;
+  case "dht":return `<rect x="${x+50}" y="88" width="${w-100}" height="62" rx="4" fill="#45b6d8"/>`+[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<rect x="${x+62+c*16}" y="${96+r*13}" width="8" height="6" fill="#1b5c70"/>`).join("")).join("");
+}};
+const W=document.getElementById("wiring");
+let s=`<defs><marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle cx="5" cy="5" r="4" fill="context-stroke"/></marker></defs>`;
+// rails
+s+=`<rect x="28" y="${R5-6}" width="1196" height="26" rx="3" fill="var(--part)" stroke="var(--line)"/>`;
+s+=`<line x1="34" y1="${R5}" x2="1218" y2="${R5}" class="v5" stroke-width="3"/><line x1="34" y1="${RG}" x2="1218" y2="${RG}" class="gnd" stroke-width="3"/>`;
+// components
+const sig=[],ledPins=[];
+for(const c of comps){
+  s+=`<text x="${c.x+c.w/2}" y="62" text-anchor="middle" class="tt">${c.t}</text><rect x="${c.x}" y="72" width="${c.w}" height="104" rx="6" class="part"/>`+icon(c.icon,c.x,c.w);
+  c.pins.forEach(([lab,net],i)=>{
+    const px=c.x+(c.w/(c.pins.length))*(i+.5);
+    s+=`<line x1="${px}" y1="176" x2="${px}" y2="${PY}" class="ink"/>`;
+    if(lab)s+=`<text x="${px}" y="170" text-anchor="middle" class="pl">${lab}</text>`;
+    if(net==="V")s+=`<polyline points="${px},${PY} ${px},${R5}" fill="none" class="v5" stroke-width="2.5" marker-end="url(#dot)"/>`;
+    else if(net==="G")s+=`<polyline points="${px},${PY} ${px},${RG}" fill="none" class="gnd" stroke-width="2.5" marker-end="url(#dot)"/>`;
+    else if(net==="LED")ledPins.push(px);
+    else sig.push({px,net});
+  });
+}
+// relay NO feeds the LED box next to it
+s+=`<polyline points="${ledPins[0]},${PY} ${ledPins[0]},201 ${ledPins[1]},201 ${ledPins[1]},${PY}" fill="none" stroke="#e53935" stroke-width="2.6"/>`;
+// signal wires: each gets its own horizontal lane between the rails and the board
+sig.sort((a,b)=>Math.abs(b.px-HX[b.net])-Math.abs(a.px-HX[a.net]));
+sig.forEach((g,i)=>{const y=252+i*11,hx=HX[g.net],col=NET[g.net].c;
+  s+=`<polyline points="${g.px},${PY} ${g.px},${y} ${hx},${y} ${hx},${BT+6}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round"/>`;});
+// board
+s+=`<rect x="440" y="${BT}" width="560" height="${BB-BT}" rx="10" fill="var(--board)"/>`;
+s+=`<rect x="404" y="418" width="48" height="40" rx="3" fill="#b8bec2" stroke="#666"/><rect x="408" y="500" width="40" height="44" rx="3" fill="#222"/>`;
+s+=`<rect x="640" y="450" width="150" height="56" rx="3" fill="#1c1c1c"/><text x="715" y="483" text-anchor="middle" style="fill:#ddd;font:500 12px 'IBM Plex Mono',monospace">RA4M1 + ESP32-S3</text>`;
+s+=`<text x="975" y="${BT+108}" text-anchor="end" style="fill:#fff;font:600 22px 'IBM Plex Sans',sans-serif">UNO R4 WiFi</text>`;
+s+=`<rect x="545" y="${BT+2}" width="380" height="18" fill="#111"/><rect x="545" y="${BB-20}" width="380" height="18" fill="#111"/>`;
+for(const [p,x] of Object.entries(HX)){s+=`<rect x="${x-5}" y="${BT+6}" width="10" height="10" fill="#bbb"/><text x="${x}" y="${BT+36}" text-anchor="middle" style="fill:#fff;font:500 11px 'IBM Plex Mono',monospace">${p.slice(1)}</text>`;}
+s+=`<text x="530" y="${BT+36}" text-anchor="end" style="fill:#e6f6f7;font-size:11px">DIGITAL</text>`;
+for(const [p,x] of Object.entries(BX)){s+=`<rect x="${x-5}" y="${BB-16}" width="10" height="10" fill="#bbb"/><text x="${x}" y="${BB-26}" text-anchor="middle" style="fill:#fff;font:500 11px 'IBM Plex Mono',monospace">${p==="GND2"?"GND":p}</text>`;}
+// laptop over USB
+s+=`<rect x="190" y="410" width="160" height="62" rx="6" class="part"/><text x="270" y="437" text-anchor="middle" class="tt">Laptop</text><text x="270" y="456" text-anchor="middle" class="sm">Wi-Fi reports</text>`;
+s+=`<line x1="350" y1="438" x2="404" y2="438" stroke="#888" stroke-width="6"/><text x="377" y="428" text-anchor="middle" class="sm">USB</text><text x="270" y="494" text-anchor="middle" class="sm">USB: power + backup link</text>`;
+// bottom rails + power from the board
+const B5=625,BG=639;
+s+=`<rect x="440" y="${B5-6}" width="730" height="26" rx="3" fill="var(--part)" stroke="var(--line)"/>`;
+s+=`<line x1="446" y1="${B5}" x2="1164" y2="${B5}" class="v5" stroke-width="3"/><line x1="446" y1="${BG}" x2="1164" y2="${BG}" class="gnd" stroke-width="3"/>`;
+s+=`<polyline points="${BX["5V"]},${BB-6} ${BX["5V"]},${B5}" fill="none" class="v5" stroke-width="3" marker-end="url(#dot)"/>`;
+s+=`<polyline points="${BX.GND},${BB-6} ${BX.GND},${BG}" fill="none" class="gnd" stroke-width="3" marker-end="url(#dot)"/>`;
+s+=`<polyline points="34,${R5} 14,${R5} 14,${B5} 446,${B5}" fill="none" class="v5" stroke-width="3" stroke-linejoin="round"/>`;
+s+=`<polyline points="34,${RG} 24,${RG} 24,${BG} 446,${BG}" fill="none" class="gnd" stroke-width="3" stroke-linejoin="round"/>`;
+s+=`<text x="34" y="${B5-12}" class="sm">top rails joined to the board's 5V and GND</text>`;
+// KY-038
+const kx=480,kw=190,ky=690;
+s+=`<rect x="${kx}" y="${ky}" width="${kw}" height="80" rx="6" class="part"/><rect x="${kx+70}" y="${ky+28}" width="22" height="22" fill="#2a6fd6"/><circle cx="${kx+115}" cy="${ky+40}" r="13" fill="#b8bec2" stroke="#666"/><text x="${kx+12}" y="${ky+70}" class="tt">KY-038 sound</text>`;
+const kp=[["DO",505,null],["VCC",545,"V"],["GND",585,"G"],["AO",640,"A0"]];
+for(const [l,x,n] of kp){s+=`<line x1="${x}" y1="${ky-14}" x2="${x}" y2="${ky}" class="ink"/><text x="${x}" y="${ky+14}" text-anchor="middle" class="pl">${l}</text>`;
+  if(n==="A0")s+=`<polyline points="${BX.A0},${BB-6} ${BX.A0},658 ${x},658 ${x},${ky-14}" fill="none" stroke="${NET.A0.c}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  if(n==="G")s+=`<polyline points="${x},${ky-14} ${x},${BG}" fill="none" class="gnd" stroke-width="2.5" marker-end="url(#dot)"/>`;
+  if(n==="V")s+=`<polyline points="${x},${ky-14} ${x},${B5}" fill="none" class="v5" stroke-width="2.5" marker-end="url(#dot)"/>`;
+  if(!n)s+=`<text x="${x}" y="${ky-20}" text-anchor="middle" class="sm">n/c</text>`;}
+// A1 -> 1k -> NPN; coin motor between 5 V and collector, 1N4007 across it; emitter to GND
+const by=712;
+s+=`<polyline points="${BX.A1},${BB-6} ${BX.A1},${by} 830,${by}" fill="none" stroke="${NET.A1.c}" stroke-width="2.6" stroke-linejoin="round"/>`;
+s+=`<rect x="830" y="${by-7}" width="46" height="14" rx="4" fill="#d9c29a" stroke="#7a6a4a"/><rect x="840" y="${by-7}" width="4" height="14" fill="#5d4037"/><rect x="848" y="${by-7}" width="4" height="14" fill="#222"/><rect x="856" y="${by-7}" width="4" height="14" fill="#d32f2f"/><text x="853" y="${by+26}" text-anchor="middle" class="sm">1 kΩ</text>`;
+s+=`<line x1="876" y1="${by}" x2="910" y2="${by}" class="ink"/>`;
+s+=`<circle cx="920" cy="${by}" r="18" class="part"/><line x1="910" y1="${by-10}" x2="910" y2="${by+10}" class="ink"/>`;
+s+=`<polyline points="910,${by-5} 928,${by-15} 928,672 978,672" fill="none" class="ink"/><polyline points="910,${by+5} 928,${by+15}" fill="none" class="ink"/>`;
+s+=`<text x="946" y="${by+4}" class="sm">NPN</text>`;
+s+=`<polyline points="928,${by+15} 928,752 1150,752 1150,${BG} 1164,${BG}" fill="none" class="gnd" stroke-width="2.5" stroke-linejoin="round"/><text x="936" y="770" class="sm">emitter to GND</text>`;
+s+=`<circle cx="1000" cy="672" r="20" fill="#b9c0c4" stroke="#666"/><text x="1000" y="677" text-anchor="middle" style="fill:#222;font:600 13px 'IBM Plex Sans',sans-serif">M</text><text x="1030" y="664" class="sm">+</text>`;
+s+=`<polyline points="1022,672 1060,672 1060,${B5}" fill="none" class="v5" stroke-width="2.5" marker-end="url(#dot)"/><text x="1068" y="690" class="sm">coin motor</text>`;
+s+=`<polyline points="960,672 960,706 985,706" fill="none" class="ink"/><rect x="985" y="700" width="30" height="12" rx="2" fill="#222"/><rect x="1009" y="700" width="4" height="12" fill="#ccc"/><polyline points="1015,706 1040,706 1040,672" fill="none" class="ink"/>`;
+s+=`<text x="1000" y="730" text-anchor="middle" class="sm">1N4007, stripe to +5 V</text>`;
+W.innerHTML=s;
+
+/* ---------- schematic ---------- */
+const S=document.getElementById("schem");
+const mx=520,mw=200,my=110,mh=640;
+let q=`<rect x="${mx}" y="${my}" width="${mw}" height="${mh}" class="ink" style="fill:var(--panel)"/>`;
+q+=`<text x="${mx+mw/2}" y="${my+mh/2-8}" text-anchor="middle" class="tt">ARDUINO</text><text x="${mx+mw/2}" y="${my+mh/2+12}" text-anchor="middle" class="tt">UNO R4 WiFi</text>`;
+const gnd=(x,y)=>`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+10}" class="ink"/><line x1="${x-10}" y1="${y+10}" x2="${x+10}" y2="${y+10}" class="ink"/><line x1="${x-6}" y1="${y+14}" x2="${x+6}" y2="${y+14}" class="ink"/><line x1="${x-2}" y1="${y+18}" x2="${x+2}" y2="${y+18}" class="ink"/>`;
+const vcc=(x,y)=>`<line x1="${x}" y1="${y}" x2="${x}" y2="${y-10}" class="ink"/><line x1="${x-9}" y1="${y-10}" x2="${x+9}" y2="${y-10}" class="ink"/><text x="${x}" y="${y-15}" text-anchor="middle" class="sm">+5V</text>`;
+const pinL=(p,y)=>`<line x1="${mx-40}" y1="${y}" x2="${mx}" y2="${y}" class="ink"/><text x="${mx+8}" y="${y+4}" class="pl">${p}</text>`;
+const pinR=(p,y)=>`<line x1="${mx+mw}" y1="${y}" x2="${mx+mw+40}" y2="${y}" class="ink"/><text x="${mx+mw-8}" y="${y+4}" text-anchor="end" class="pl">${p}</text>`;
+// module block on the left: pins listed on its right edge, wired to the Uno pins
+const modL=(title,y0,rows)=>{const h=rows.length*30+20,x=250,w=170;let o=`<rect x="${x}" y="${y0}" width="${w}" height="${h}" class="ink" style="fill:var(--part)"/><text x="${x+10}" y="${y0-8}" class="tt">${title}</text>`;
+  rows.forEach(([lab,net],i)=>{const y=y0+25+i*30;o+=`<line x1="${x+w}" y1="${y}" x2="${x+w+20}" y2="${y}" class="ink"/><text x="${x+w-8}" y="${y+4}" text-anchor="end" class="pl">${lab}</text>`;
+    if(net==="V")o+=vcc(x+w+20,y);else if(net==="G")o+=gnd(x+w+20,y);
+    else o+=pinL(net,y)+`<line x1="${x+w+20}" y1="${y}" x2="${mx-40}" y2="${y}" stroke="${NET[net].c}" stroke-width="2"/>`;});
+  return o;};
+q+=modL("DHT11",130,[["VCC","V"],["DATA","D2"],["GND","G"]]);
+q+=modL("PIR",280,[["VCC","V"],["OUT","D3"],["GND","G"]]);
+q+=modL("HC-SR04",430,[["VCC","V"],["TRIG","D4"],["ECHO","D5"],["GND","G"]]);
+q+=modL("TM1637",610,[["CLK","D6"],["DIO","D7"],["VCC","V"],["GND","G"]]);
+// right side discrete parts
+const rx=mx+mw+40;
+const yUSB=170,yD10=260,yD11=350,yD12=440,yD13=560;
+
+const sw=(p,y,lab)=>pinR(p,y)+`<line x1="${rx}" y1="${y}" x2="${rx+60}" y2="${y}" stroke="${NET[p].c}" stroke-width="2"/><circle cx="${rx+62}" cy="${y}" r="3" fill="currentColor"/><circle cx="${rx+102}" cy="${y}" r="3" fill="currentColor"/><line x1="${rx+60}" y1="${y-14}" x2="${rx+104}" y2="${y-14}" class="ink"/><line x1="${rx+82}" y1="${y-14}" x2="${rx+82}" y2="${y-24}" class="ink"/><line x1="${rx+104}" y1="${y}" x2="${rx+140}" y2="${y}" class="ink"/>`+gnd(rx+140,y)+`<text x="${rx+60}" y="${y+24}" class="sm">${lab}</text>`;
+q+=sw("D10",yD10,"start / pause")+sw("D11",yD11,"+1 minute")+sw("D12",yD12,"−1 minute");
+q+=`<text x="${rx+180}" y="${yD11+4}" class="sm">internal pull-ups</text>`;
+q+=pinR("D13",yD13)+`<line x1="${rx}" y1="${yD13}" x2="${rx+60}" y2="${yD13}" stroke="${NET.D13.c}" stroke-width="2"/>`+
+  `<rect x="${rx+60}" y="${yD13-30}" width="150" height="100" class="ink" style="fill:var(--part)"/><text x="${rx+70}" y="${yD13-38}" class="tt">Relay module</text>`+
+  `<text x="${rx+68}" y="${yD13+4}" class="pl">IN</text><text x="${rx+68}" y="${yD13+34}" class="pl">VCC</text><text x="${rx+68}" y="${yD13+60}" class="pl">GND</text>`+
+  `<line x1="${rx+60}" y1="${yD13+30}" x2="${rx+40}" y2="${yD13+30}" class="ink"/>`+vcc(rx+40,yD13+30)+`<line x1="${rx+60}" y1="${yD13+56}" x2="${rx+40}" y2="${yD13+56}" class="ink"/>`+gnd(rx+40,yD13+56)+
+  `<text x="${rx+202}" y="${yD13+4}" text-anchor="end" class="pl">COM</text><text x="${rx+202}" y="${yD13+30}" text-anchor="end" class="pl">NO</text>`+
+  `<line x1="${rx+210}" y1="${yD13}" x2="${rx+240}" y2="${yD13}" class="ink"/>`+vcc(rx+240,yD13)+
+  `<line x1="${rx+210}" y1="${yD13+26}" x2="${rx+230}" y2="${yD13+26}" class="ink"/><polyline points="${rx+230},${yD13+26} ${rx+236},${yD13+16} ${rx+248},${yD13+36} ${rx+260},${yD13+16} ${rx+272},${yD13+36} ${rx+284},${yD13+16} ${rx+290},${yD13+26}" class="ink"/><text x="${rx+260}" y="${yD13+56}" text-anchor="middle" class="sm">220 Ω</text>`+
+  `<line x1="${rx+290}" y1="${yD13+26}" x2="${rx+320}" y2="${yD13+26}" class="ink"/><polygon points="${rx+320},${yD13+14} ${rx+320},${yD13+38} ${rx+342},${yD13+26}" class="ink" style="fill:#e53935"/><line x1="${rx+342}" y1="${yD13+14}" x2="${rx+342}" y2="${yD13+38}" class="ink"/><line x1="${rx+346}" y1="${yD13+12}" x2="${rx+356}" y2="${yD13+2}" class="ink"/><line x1="${rx+352}" y1="${yD13+16}" x2="${rx+362}" y2="${yD13+6}" class="ink"/>`+
+  `<line x1="${rx+342}" y1="${yD13+26}" x2="${rx+370}" y2="${yD13+26}" class="ink"/>`+gnd(rx+370,yD13+26)+`<text x="${rx+331}" y="${yD13+60}" text-anchor="middle" class="sm">end-of-timer LED</text>`;
+// bottom: A0 and A1
+const yA=my+mh,xA0=570,xA1=660;
+q+=`<line x1="${xA0}" y1="${yA}" x2="${xA0}" y2="${yA+40}" class="ink"/><text x="${xA0}" y="${yA-8}" text-anchor="middle" class="pl">A0</text>`;
+q+=`<line x1="${xA1}" y1="${yA}" x2="${xA1}" y2="${yA+40}" class="ink"/><text x="${xA1}" y="${yA-8}" text-anchor="middle" class="pl">A1</text>`;
+q+=`<polyline points="${xA0},${yA+40} ${xA0},${yA+56} 440,${yA+56}" fill="none" stroke="${NET.A0.c}" stroke-width="2"/><rect x="290" y="${yA+36}" width="150" height="62" class="ink" style="fill:var(--part)"/><text x="300" y="${yA+28}" class="tt">KY-038</text><text x="432" y="${yA+60}" text-anchor="end" class="pl">AO</text><text x="300" y="${yA+86}" class="pl">VCC GND</text>`+vcc(280,yA+66)+`<line x1="290" y1="${yA+66}" x2="280" y2="${yA+66}" class="ink"/><line x1="290" y1="${yA+84}" x2="270" y2="${yA+84}" class="ink"/>`+gnd(270,yA+84);
+// A1 -> 1k -> NPN low-side switch; coin motor from +5V to collector, 1N4007 across it
+q+=`<polyline points="${xA1},${yA+40} ${xA1},${yA+56} 700,${yA+56}" fill="none" stroke="${NET.A1.c}" stroke-width="2"/>`+
+  `<polyline points="700,${yA+56} 706,${yA+46} 718,${yA+66} 730,${yA+46} 742,${yA+66} 754,${yA+46} 760,${yA+56}" class="ink"/><text x="730" y="${yA+86}" text-anchor="middle" class="sm">1 kΩ</text>`+
+  `<line x1="760" y1="${yA+56}" x2="800" y2="${yA+56}" class="ink"/><circle cx="812" cy="${yA+56}" r="20" class="ink"/><line x1="800" y1="${yA+44}" x2="800" y2="${yA+68}" class="ink"/>`+
+  `<polyline points="800,${yA+50} 822,${yA+36} 822,${yA+22}" class="ink"/><polyline points="800,${yA+62} 822,${yA+76} 822,${yA+96}" class="ink"/><polygon points="816,${yA+70} 822,${yA+76} 813,${yA+77}" style="fill:currentColor"/>`+gnd(822,yA+96)+
+  `<text x="840" y="${yA+62}" class="sm">NPN</text>`+
+  `<circle cx="822" cy="${yA+4}" r="18" class="ink"/><text x="822" y="${yA+9}" text-anchor="middle" class="tt">M</text><line x1="822" y1="${yA-14}" x2="822" y2="${yA-34}" class="ink"/>`+vcc(822,yA-34)+
+  `<text x="796" y="${yA+8}" text-anchor="end" class="sm">coin motor</text>`+
+  `<polyline points="822,${yA+22} 878,${yA+22} 878,${yA+12}" class="ink"/><polygon points="868,${yA+12} 888,${yA+12} 878,${yA-4}" class="ink"/><line x1="868" y1="${yA-4}" x2="888" y2="${yA-4}" class="ink"/><polyline points="878,${yA-4} 878,${yA-26} 822,${yA-26}" class="ink"/><text x="894" y="${yA+8}" class="sm">1N4007</text>`;
+// power pins on top
+q+=`<line x1="580" y1="${my}" x2="580" y2="${my-30}" class="ink"/><text x="580" y="${my+18}" text-anchor="middle" class="pl">5V</text>`+vcc(580,my-30)+`<text x="600" y="${my-50}" class="sm">to every +5V</text>`;
+q+=`<line x1="660" y1="${my}" x2="660" y2="${my-22}" class="ink"/><text x="660" y="${my+18}" text-anchor="middle" class="pl">GND</text>`+`<line x1="660" y1="${my-22}" x2="700" y2="${my-22}" class="ink"/>`+gnd(700,my-22);
+q+=`<line x1="${mx+mw}" y1="${yUSB}" x2="${mx+mw+30}" y2="${yUSB}" class="ink"/><text x="${mx+mw-8}" y="${yUSB+4}" text-anchor="end" class="pl">USB</text><text x="${mx+mw+36}" y="${yUSB+4}" class="sm">laptop: 5 V and backup link (reports go over Wi-Fi)</text>`;
+S.innerHTML=q;
+}
+</script>
+</body>
+</html>

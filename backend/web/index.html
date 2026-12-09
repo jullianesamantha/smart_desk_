@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common Sense — Smart Study Desk</title>
+<meta name="description" content="Live view, settings and study insights for the Common Sense smart desk.">
+<meta name="theme-color" content="#030509">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23030509'/%3E%3Cg fill='none' stroke='%23DCE8F4' stroke-width='1.4' opacity='.9'%3E%3Cpath d='M16 6c4 4 4 10 0 13-4-3-4-9 0-13z'/%3E%3Cpath d='M7 15c5-1 9 2 9 5-4 2-8 0-9-5z'/%3E%3Cpath d='M25 15c-5-1-9 2-9 5 4 2 8 0 9-5z'/%3E%3C/g%3E%3Ccircle cx='16' cy='19' r='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Manrope:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --obsidian: #030509;
+  --navy: #080F1D;
+  --deep: #17263B;
+  --silver: #91A9C5;
+  --ice: #DCE8F4;
+  --white: #FFFFFF;
+  --warn: #E2C49B;            /* muted amber, only for out-of-range states, always paired with text */
+  --glass: rgba(8, 15, 29, 0.58);
+  --glass-strong: rgba(8, 15, 29, 0.82);
+  --line: rgba(145, 169, 197, 0.22);
+  --line-strong: rgba(145, 169, 197, 0.45);
+  --font-display: "Michroma", "Space Mono", ui-monospace, monospace;
+  --font-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
+  --r-sm: 10px; --r-md: 18px; --r-lg: 28px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --z-bg: 0; --z-content: 1; --z-nav: 10; --z-banner: 20;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; min-height: 100dvh; background: var(--obsidian); color: var(--ice);
+  font-family: var(--font-body); font-weight: 400; font-size: 16px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+button, input { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 1px solid var(--ice); outline-offset: 3px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: var(--s4); top: -60px; z-index: var(--z-banner); padding: var(--s2) var(--s4);
+  background: var(--navy); border: 1px solid var(--line-strong); border-radius: 999px; transition: top .2s; }
+.skip:focus { top: var(--s4); }
+
+/* ---------- atmosphere ---------- */
+.atmos { position: fixed; inset: 0; z-index: var(--z-bg); pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 78% 30%, rgba(23, 38, 59, .55), transparent 70%),
+    radial-gradient(50% 45% at 10% 90%, rgba(8, 15, 29, .9), transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, transparent 40%, rgba(0, 0, 0, .65) 100%),
+    var(--obsidian); }
+.atmos svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.trail { fill: none; stroke-width: 1; stroke-linecap: round; stroke-opacity: .55; stroke-dasharray: 220 1400; animation: flow 18s linear infinite; }
+.trail.t2 { animation-duration: 26s; animation-delay: -8s; }
+.trail.t3 { animation-duration: 34s; animation-delay: -15s; }
+@keyframes flow { to { stroke-dashoffset: -1620; } }
+.grain { position: fixed; inset: 0; z-index: var(--z-bg); pointer-events: none; opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* ---------- layout ---------- */
+.wrap { position: relative; z-index: var(--z-content); width: min(1280px, 100% - 2 * var(--s5)); margin-inline: auto; }
+.nav { position: sticky; top: 0; z-index: var(--z-nav); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(to bottom, rgba(3, 5, 9, .85), rgba(3, 5, 9, .45)); border-bottom: 1px solid rgba(145, 169, 197, .08); }
+.nav .wrap { display: flex; align-items: center; gap: var(--s6); min-height: 68px; }
+.brand { font-family: var(--font-display); font-size: 13px; letter-spacing: .32em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.brand small { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: .2em; color: var(--silver); }
+.links { display: flex; gap: var(--s5); margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+.links a { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; text-decoration: none; color: var(--silver);
+  padding: var(--s3) 2px; border-bottom: 1px solid transparent; transition: color .25s, border-color .25s; white-space: nowrap; }
+.links a:hover { color: var(--ice); }
+.links a[aria-current="page"] { color: var(--ice); border-color: var(--ice); }
+.pill { display: inline-flex; align-items: center; gap: var(--s2); font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--silver); padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--silver); opacity: .5; }
+.pill.online .dot { background: var(--ice); opacity: 1; box-shadow: 0 0 10px var(--ice); animation: breathe 4s ease-in-out infinite; }
+.logout { white-space: nowrap; background: none; border: 0; color: var(--silver); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; cursor: pointer; padding: var(--s2); }
+.logout:hover { color: var(--ice); }
+
+.banners { position: relative; z-index: var(--z-banner); display: grid; gap: var(--s2); margin-top: var(--s4); }
+.banner { display: flex; gap: var(--s4); align-items: center; padding: var(--s3) var(--s5); border-radius: var(--r-sm);
+  background: var(--glass-strong); border: 1px solid var(--line-strong); backdrop-filter: blur(10px); }
+.banner b { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .18em; text-transform: uppercase; color: var(--warn); white-space: nowrap; }
+.banner.calm b { color: var(--silver); }
+.banner.timeup { border-color: rgba(220, 232, 244, .7); box-shadow: 0 0 40px rgba(220, 232, 244, .12); }
+.banner.timeup b { color: var(--white); }
+
+main { padding-bottom: var(--s9); }
+.view[hidden] { display: none; }
+.label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--silver); }
+.muted { color: var(--silver); }
+h1, h2, h3 { margin: 0; font-weight: 400; }
+.display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; line-height: 1.12; text-wrap: balance; }
+h1.display { font-size: clamp(30px, 5.2vw, 68px); }
+h2.display { font-size: clamp(22px, 3vw, 38px); }
+.lead { max-width: 46ch; color: var(--silver); font-size: 17px; font-weight: 300; text-wrap: pretty; }
+.glass { background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-md); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(220, 232, 244, .06), 0 30px 60px -30px rgba(3, 8, 20, .9); }
+
+/* ---------- hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; min-height: min(760px, 88dvh); gap: var(--s6); padding-top: var(--s7); }
+.hero-copy { display: grid; gap: var(--s5); align-content: center; }
+.hero-art { position: relative; aspect-ratio: 1; width: 100%; max-width: 620px; justify-self: end; }
+.hero-art svg { width: 100%; height: 100%; overflow: visible; }
+.panel-timer { position: absolute; right: 2%; bottom: 6%; width: min(300px, 70%); padding: var(--s5); display: grid; gap: var(--s3); }
+.time { font-family: var(--font-display); font-size: clamp(34px, 4vw, 46px); letter-spacing: .06em; font-variant-numeric: tabular-nums; line-height: 1; }
+.bar { height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--silver), var(--ice)); transition: width 1s linear; }
+.tech { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
+.tech span { font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: var(--silver); }
+
+/* ---------- sensor cards ---------- */
+.statement { max-width: 760px; margin: var(--s8) auto var(--s6); text-align: center; display: grid; gap: var(--s4); justify-items: center; }
+.cards { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+.card { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--s3); padding: var(--s5); min-height: 250px;
+  transition: border-color .35s var(--ease), transform .35s var(--ease), box-shadow .35s var(--ease); }
+.card:hover { border-color: var(--line-strong); transform: translateY(-3px); box-shadow: inset 0 1px 0 rgba(220, 232, 244, .1), 0 40px 70px -30px rgba(23, 38, 59, .9); }
+.card .top { display: flex; justify-content: space-between; align-items: baseline; }
+.card .num { font-family: var(--font-mono); font-size: 12px; color: var(--silver); }
+.card .value { font-family: var(--font-display); font-size: 26px; letter-spacing: .04em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.card .value small { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; color: var(--silver); margin-left: 4px; }
+.card .state { font-size: 14px; color: var(--silver); }
+.card .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.card .range { font-family: var(--font-mono); font-size: 11px; color: var(--silver); opacity: .85; }
+.card.is-alert { border-color: rgba(226, 196, 155, .5); }
+.card.is-alert .state { color: var(--warn); }
+.card.is-off .value { color: var(--silver); }
+.arrow { flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-strong);
+  text-decoration: none; transition: border-color .3s, transform .3s var(--ease), background .3s; }
+.arrow:hover { border-color: var(--ice); background: rgba(220, 232, 244, .06); transform: rotate(-45deg); }
+.arrow svg { width: 14px; height: 14px; }
+.cards-bloom { position: absolute; left: 50%; top: 50%; width: 760px; max-width: 120%; transform: translate(-50%, -50%); opacity: .14; pointer-events: none; z-index: -1; }
+
+/* ---------- buttons and forms ---------- */
+.btn { display: inline-flex; align-items: center; gap: var(--s3); padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: transparent; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; cursor: pointer; text-decoration: none;
+  transition: border-color .3s, background .3s, transform .15s; }
+.btn:hover { border-color: var(--ice); background: rgba(220, 232, 244, .05); }
+.btn:active { transform: translateY(1px); }
+.btn .go { transition: transform .3s var(--ease); }
+.btn:hover .go { transform: translateX(4px); }
+.btn.primary { border-color: rgba(220, 232, 244, .65); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn.quiet { border-color: transparent; color: var(--silver); padding-inline: var(--s2); }
+.btn.quiet:hover { color: var(--ice); background: none; }
+
+.page-head { display: grid; gap: var(--s4); padding: var(--s8) 0 var(--s6); max-width: 720px; }
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+.group { padding: var(--s5); display: grid; gap: var(--s4); align-content: start; }
+.group header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.group h3 { font-size: 17px; font-weight: 500; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 13px; color: var(--silver); }
+.field .box { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(3, 5, 9, .5); transition: border-color .25s; }
+.field .box:focus-within { border-color: var(--ice); }
+.field input { width: 100%; min-width: 0; padding: 11px 12px; background: none; border: 0; outline: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.field .unit { padding-right: 12px; font-size: 12px; color: var(--silver); }
+.field .hint { font-size: 12px; color: var(--silver); opacity: .8; }
+.field .err { font-size: 12px; color: var(--warn); min-height: 0; }
+.field.invalid .box { border-color: var(--warn); }
+.actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding-top: var(--s3); }
+.status { font-size: 14px; color: var(--silver); }
+.status.bad { color: var(--warn); }
+
+/* ---------- insights ---------- */
+.vision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: var(--s6); padding-top: var(--s7); }
+.vision .art { aspect-ratio: 1; max-width: 520px; }
+.vision .art svg { width: 100%; height: 100%; overflow: visible; }
+.vision .text { padding: var(--s6); display: grid; gap: var(--s5); margin-left: -12%; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5) var(--s4); }
+.stat .big { font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums; }
+.suggest { display: grid; gap: var(--s3); }
+.suggest article { padding: var(--s4) var(--s5); border-left: 1px solid var(--ice); background: rgba(8, 15, 29, .45); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.suggest p { margin: 0; }
+.suggest .ev { font-size: 13px; color: var(--silver); margin-top: 4px; }
+.history { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s4); margin-top: var(--s7); }
+.history .glass { padding: var(--s5); }
+.list { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; }
+.list li { display: grid; grid-template-columns: 1fr auto; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid rgba(145, 169, 197, .12); font-size: 14px; }
+.list li .sub { color: var(--silver); font-size: 13px; }
+.list li .tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--silver); align-self: center; }
+.list li .tag.done { color: var(--ice); }
+.empty { color: var(--silver); font-size: 14px; padding: var(--s4) 0 0; }
+
+/* ---------- explore ---------- */
+.parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+.part { padding: var(--s5); display: grid; gap: var(--s3); align-content: start; }
+.part h3 { font-size: 17px; font-weight: 500; }
+.part dl { margin: 0; display: grid; gap: var(--s2); }
+.part dt { font-family: var(--font-mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--silver); }
+.part dd { margin: 0 0 var(--s2); font-size: 14px; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); margin-top: var(--s7); padding: 0; list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; border-top: 1px solid var(--line-strong); padding-top: var(--s4); }
+.steps li::before { content: "0" counter(s); display: block; font-family: var(--font-mono); font-size: 11px; color: var(--silver); margin-bottom: var(--s2); }
+.steps b { display: block; font-weight: 500; }
+.steps span { font-size: 14px; color: var(--silver); }
+
+/* ---------- login ---------- */
+.login { min-height: calc(100dvh - 68px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: var(--s6); }
+.login form { padding: var(--s6); display: grid; gap: var(--s4); }
+.login .art { max-width: 520px; aspect-ratio: 1; justify-self: center; width: 100%; }
+.login .art svg { width: 100%; height: 100%; overflow: visible; }
+
+footer { position: relative; z-index: var(--z-content); padding: var(--s6) 0; border-top: 1px solid rgba(145, 169, 197, .08); }
+footer .wrap { display: flex; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+
+/* ---------- sculpture motion ---------- */
+.float { animation: float 14s ease-in-out infinite; transform-origin: 50% 55%; }
+.petal { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 11s ease-in-out infinite; }
+.petal:nth-child(2n) { animation-duration: 13s; animation-delay: -4s; }
+.petal:nth-child(3n) { animation-duration: 16s; animation-delay: -7s; }
+.core { animation: breathe 6s ease-in-out infinite; }
+.strand { fill: none; stroke-dasharray: 3 9; animation: flow-strand 22s linear infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-14px) rotate(1.2deg); } }
+@keyframes sway { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(1.6deg) scale(1.015); } }
+@keyframes breathe { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+@keyframes flow-strand { to { stroke-dashoffset: -240; } }
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1024px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .hero, .vision, .login, .history, .form { grid-template-columns: minmax(0, 1fr); }
+  .hero { min-height: 0; padding-top: var(--s6); }
+  .hero-art { justify-self: center; max-width: 480px; }
+  .vision .text { margin-left: 0; padding: var(--s5); }
+  .vision .art, .login .art { max-width: 300px; justify-self: center; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nav .wrap { gap: var(--s4); }
+  .brand small { display: none; }
+}
+@media (max-width: 560px) {
+  .wrap { width: calc(100% - 2 * var(--s4)); }
+  .cards, .parts, .steps { grid-template-columns: minmax(0, 1fr); }
+  .panel-timer { position: relative; right: auto; bottom: auto; width: 100%; margin-top: -12%; }
+  .nav .wrap { flex-wrap: wrap; row-gap: 0; min-height: 0; padding-top: var(--s3); }
+  .links { order: 3; width: 100%; margin-left: 0; gap: var(--s4); }
+  .pill { margin-left: auto; }
+  .pill .txt { display: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="atmos" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="trailGrad" x1="0" x2="1"><stop offset="0" stop-color="#91A9C5" stop-opacity="0"/><stop offset=".5" stop-color="#DCE8F4" stop-opacity=".9"/><stop offset="1" stop-color="#91A9C5" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path class="trail" stroke="url(#trailGrad)" d="M-60 720 C 300 560, 620 820, 980 600 S 1380 380, 1520 460"/>
+    <path class="trail t2" stroke="url(#trailGrad)" d="M-80 300 C 260 380, 520 160, 860 260 S 1300 520, 1520 300"/>
+    <path class="trail t3" stroke="url(#trailGrad)" d="M200 980 C 420 700, 760 760, 1000 820 S 1300 760, 1500 900"/>
+  </svg>
+</div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- One sculpture, reused by the hero, the insights panel, the card row and the login screen -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="petalFill" cx="50%" cy="85%" r="85%">
+      <stop offset="0" stop-color="#DCE8F4" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#91A9C5" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#17263B" stop-opacity=".04"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#91A9C5" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity=".85"/>
+    </linearGradient>
+    <radialGradient id="coreGlow"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#DCE8F4" stop-opacity=".7"/><stop offset="1" stop-color="#91A9C5" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="haze" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <path id="petal" d="M0 0 C -46 -60, -52 -150, 0 -232 C 52 -150, 46 -60, 0 0 Z"/>
+    <path id="vein" d="M0 -8 C -6 -80, -4 -150, 0 -214 M0 -60 C -16 -96, -22 -130, -20 -170 M0 -70 C 14 -110, 18 -140, 16 -176"/>
+    <symbol id="bloom" viewBox="-320 -340 640 640">
+      <g class="float">
+        <g filter="url(#haze)">
+          <path class="strand" stroke="#91A9C5" stroke-opacity=".45" stroke-width=".8" d="M10 40 C 60 140, 180 160, 300 260"/>
+          <path class="strand" stroke="#DCE8F4" stroke-opacity=".35" stroke-width=".7" d="M-6 46 C -80 150, -200 170, -310 290"/>
+          <path class="strand" stroke="#91A9C5" stroke-opacity=".3" stroke-width=".6" d="M0 50 C 10 160, -30 230, 0 300"/>
+        </g>
+        <g fill="url(#petalFill)" stroke="url(#rim)" stroke-width="1">
+          <g class="petal"><use href="#petal" transform="rotate(-78) scale(.78)"/></g>
+          <g class="petal"><use href="#petal" transform="rotate(78) scale(.78)"/></g>
+          <g class="petal"><use href="#petal" transform="rotate(-52) scale(.95)"/></g>
+          <g class="petal"><use href="#petal" transform="rotate(52) scale(.95)"/></g>
+          <g class="petal"><use href="#petal" transform="rotate(-24) scale(1.08)"/></g>
+          <g class="petal"><use href="#petal" transform="rotate(24) scale(1.08)"/></g>
+          <g class="petal"><use href="#petal" transform="rotate(0) scale(1.18)"/></g>
+          <g class="petal"><use href="#petal" transform="rotate(-10) scale(.62, .7)"/></g>
+          <g class="petal"><use href="#petal" transform="rotate(12) scale(.6, .66)"/></g>
+        </g>
+        <g fill="none" stroke="#DCE8F4" stroke-opacity=".22" stroke-width=".6">
+          <use href="#vein" transform="rotate(-24) scale(1.08)"/>
+          <use href="#vein" transform="rotate(24) scale(1.08)"/>
+          <use href="#vein" transform="rotate(0) scale(1.18)"/>
+          <use href="#vein" transform="rotate(-52) scale(.95)"/>
+          <use href="#vein" transform="rotate(52) scale(.95)"/>
+        </g>
+        <circle class="core" r="60" fill="url(#coreGlow)" filter="url(#soft)"/>
+        <circle class="core" r="9" fill="#FFFFFF" opacity=".95"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#desk">Common Sense<small>Smart study desk</small></a>
+    <nav class="links" aria-label="Main" id="links" hidden>
+      <a href="#desk">Desk</a>
+      <a href="#calibrate">Calibrate</a>
+      <a href="#insights">Insights</a>
+      <a href="#explore">Explore</a>
+    </nav>
+    <span class="pill" id="conn" hidden><span class="dot"></span><span class="txt" id="connText">Connecting</span></span>
+    <button class="logout" id="logout" type="button" hidden>Sign out</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="banners" id="banners" role="status" aria-live="polite"></div>
+</div>
+
+<main id="main" class="wrap" tabindex="-1">
+
+  <!-- ================= LOGIN ================= -->
+  <section class="view login" id="view-login" hidden>
+    <div class="art" aria-hidden="true"><svg><use href="#bloom"/></svg></div>
+    <form class="glass" id="loginForm" novalidate>
+      <span class="label">Private desk</span>
+      <h1 class="display" style="font-size:clamp(22px,3vw,30px)">Sign in</h1>
+      <p class="muted" style="margin:0">Enter the desk password set in the backend's settings file.</p>
+      <div class="field" id="pwField">
+        <label for="password">Password</label>
+        <div class="box"><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+        <span class="err" id="pwErr"></span>
+      </div>
+      <div><button class="btn primary" type="submit" id="loginBtn">Enter <span class="go" aria-hidden="true">→</span></button></div>
+    </form>
+  </section>
+
+  <!-- ================= DESK ================= -->
+  <section class="view" id="view-desk" hidden aria-labelledby="deskTitle">
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="label" id="deskLabel">Live · Desk 01</span>
+        <h1 class="display" id="deskTitle">Study<br>in quiet<br>light</h1>
+        <p class="lead">Your desk senses the room and your posture, so you can stay with the work. Start, pause and set the timer with the buttons on the desk.</p>
+        <div class="tech" aria-label="Desk details">
+          <span id="techSeen">Last report —</span>
+          <span id="techApplied">Settings —</span>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg aria-hidden="true"><use href="#bloom"/></svg>
+        <div class="glass panel-timer" aria-labelledby="timerLabel">
+          <span class="label" id="timerLabel">Study timer</span>
+          <div class="time" id="timerTime" aria-live="off">--:--</div>
+          <div class="bar" aria-hidden="true"><i id="timerBar"></i></div>
+          <span class="muted" id="timerState" style="font-size:14px">Waiting for the desk</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="statement reveal">
+      <span class="label">Right now</span>
+      <h2 class="display">Four quiet senses</h2>
+      <p class="lead" style="text-align:center">Each one checks against the comfortable range you set in Calibrate.</p>
+    </div>
+    <div class="cards">
+      <svg class="cards-bloom" aria-hidden="true"><use href="#bloom"/></svg>
+      <article class="glass card reveal" id="card-air">
+        <div class="top"><span class="num">01</span><span class="label">Air</span></div>
+        <div class="value" id="v-air">—</div>
+        <p class="state" id="s-air">Waiting for a reading</p>
+        <div class="foot"><span class="range" id="r-air"></span><a class="arrow" href="#calibrate" aria-label="Adjust air ranges"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></div>
+      </article>
+      <article class="glass card reveal" id="card-sound">
+        <div class="top"><span class="num">02</span><span class="label">Sound</span></div>
+        <div class="value" id="v-sound">—</div>
+        <p class="state" id="s-sound">Waiting for a reading</p>
+        <div class="foot"><span class="range" id="r-sound"></span><a class="arrow" href="#calibrate" aria-label="Adjust noise limit"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></div>
+      </article>
+      <article class="glass card reveal" id="card-posture">
+        <div class="top"><span class="num">03</span><span class="label">Posture</span></div>
+        <div class="value" id="v-posture">—</div>
+        <p class="state" id="s-posture">Waiting for a reading</p>
+        <div class="foot"><span class="range" id="r-posture"></span><a class="arrow" href="#calibrate" aria-label="Adjust distance range"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></div>
+      </article>
+      <article class="glass card reveal" id="card-presence">
+        <div class="top"><span class="num">04</span><span class="label">Presence</span></div>
+        <div class="value" id="v-presence">—</div>
+        <p class="state" id="s-presence">Motion sensor</p>
+        <div class="foot"><span class="range">Holds for 60 s after motion</span><a class="arrow" href="#explore" aria-label="How presence works"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= CALIBRATE ================= -->
+  <section class="view" id="view-calibrate" hidden aria-labelledby="calTitle">
+    <div class="page-head">
+      <span class="label">Make it yours</span>
+      <h1 class="display" id="calTitle">Calibrate</h1>
+      <p class="lead">The defaults are the comfortable ranges for studying. Move them if your room or body needs it; Defaults brings them back exactly.</p>
+    </div>
+    <form class="form" id="calForm" novalidate>
+      <fieldset class="glass group" style="border:1px solid var(--line)">
+        <header><h3>Temperature</h3><span class="label">°C</span></header>
+        <div class="pair" data-pair="temp_min_c,temp_max_c"></div>
+      </fieldset>
+      <fieldset class="glass group" style="border:1px solid var(--line)">
+        <header><h3>Humidity</h3><span class="label">%</span></header>
+        <div class="pair" data-pair="humidity_min_pct,humidity_max_pct"></div>
+      </fieldset>
+      <fieldset class="glass group" style="border:1px solid var(--line)">
+        <header><h3>Distance from the desk</h3><span class="label">cm</span></header>
+        <div class="pair" data-pair="dist_min_cm,dist_max_cm"></div>
+      </fieldset>
+      <fieldset class="glass group" style="border:1px solid var(--line)">
+        <header><h3>Noise</h3><span class="label">dB, estimated</span></header>
+        <div class="pair" data-pair="noise_max_db"></div>
+      </fieldset>
+      <fieldset class="glass group" style="border:1px solid var(--line);grid-column:1/-1">
+        <header><h3>Fine-tune sensors</h3><span class="label">Check speed</span></header>
+        <div class="pair" style="grid-template-columns:repeat(3,minmax(0,1fr))" data-pair="dht_every_s,dist_every_ms,report_every_s"></div>
+      </fieldset>
+      <div class="actions">
+        <button class="btn primary" type="submit" id="saveBtn">Save <span class="go" aria-hidden="true">→</span></button>
+        <button class="btn quiet" type="button" id="resetBtn">Defaults</button>
+        <span class="status" id="calStatus" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- ================= INSIGHTS ================= -->
+  <section class="view" id="view-insights" hidden aria-labelledby="insTitle">
+    <div class="vision">
+      <div class="art" aria-hidden="true"><svg><use href="#bloom"/></svg></div>
+      <div class="glass text">
+        <span class="label">Learned from your sessions</span>
+        <h1 class="display" id="insTitle" style="font-size:clamp(24px,3.4vw,40px)">Insights</h1>
+        <div class="stats" id="stats"></div>
+        <div class="suggest" id="suggest"></div>
+      </div>
+    </div>
+    <div class="history">
+      <section class="glass" aria-labelledby="sessTitle">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 id="sessTitle" style="font-size:17px;font-weight:500">Recent sessions</h2><span class="label">Last 10</span></div>
+        <ul class="list" id="sessions"></ul>
+      </section>
+      <section class="glass" aria-labelledby="errTitle">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 id="errTitle" style="font-size:17px;font-weight:500">Sensor problems</h2><span class="label">Last 10</span></div>
+        <ul class="list" id="errors"></ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= EXPLORE ================= -->
+  <section class="view" id="view-explore" hidden aria-labelledby="expTitle">
+    <div class="page-head">
+      <span class="label">What's inside</span>
+      <h1 class="display" id="expTitle">Inside your desk</h1>
+      <p class="lead">An Arduino UNO R4 WiFi reads a few simple sensors, runs the timer, drives the wake-up alarm and reports to this site over Wi-Fi.</p>
+    </div>
+    <div class="parts">
+      <article class="glass part reveal"><span class="label">01</span><h3>Ultrasonic distance</h3><dl>
+        <dt>What it does</dt><dd>Measures how far you sit from the desk, to spot slumping or leaning away.</dd>
+        <dt>How it works</dt><dd>An HC-SR04 sends a 40 kHz pulse and times the echo.</dd>
+        <dt>You control</dt><dd>The comfortable distance range and check speed.</dd></dl></article>
+      <article class="glass part reveal"><span class="label">02</span><h3>Temperature and humidity</h3><dl>
+        <dt>What it does</dt><dd>Spots air that is too warm, cold, dry or humid to focus well.</dd>
+        <dt>How it works</dt><dd>A DHT11 reads both, by default once a minute.</dd>
+        <dt>You control</dt><dd>Both ranges and how often it reads.</dd></dl></article>
+      <article class="glass part reveal"><span class="label">03</span><h3>Noise level</h3><dl>
+        <dt>What it does</dt><dd>Notices loud spells that break concentration.</dd>
+        <dt>How it works</dt><dd>A KY-038 microphone module; the decibels are an estimate, calibrated against a phone meter.</dd>
+        <dt>You control</dt><dd>The noise limit.</dd></dl></article>
+      <article class="glass part reveal"><span class="label">04</span><h3>Presence</h3><dl>
+        <dt>What it does</dt><dd>Knows when someone is at the desk, so posture is only judged then.</dd>
+        <dt>How it works</dt><dd>A PIR motion sensor; you count as present for 60 seconds after the last movement.</dd>
+        <dt>You control</dt><dd>Nothing to set.</dd></dl></article>
+      <article class="glass part reveal"><span class="label">05</span><h3>Timer and buttons</h3><dl>
+        <dt>What it does</dt><dd>A four-digit display counts down your study session.</dd>
+        <dt>How it works</dt><dd>Start/pause, +1 and −1 minute buttons; hold Start to restart the planned time.</dd>
+        <dt>You control</dt><dd>Everything, from the desk itself.</dd></dl></article>
+      <article class="glass part reveal"><span class="label">06</span><h3>Alarm</h3><dl>
+        <dt>What it does</dt><dd>Tells you the session is over.</dd>
+        <dt>How it works</dt><dd>A coin vibration motor (through a transistor) pulses and a relay lights the LED for 10 seconds, at the end of a session or after 10 seconds of slumping; any button silences it.</dd>
+        <dt>You control</dt><dd>When it ends: press any button.</dd></dl></article>
+    </div>
+    <ol class="steps">
+      <li><b>Read the room</b><span>Temperature, humidity and noise.</span></li>
+      <li><b>Notice you</b><span>Presence, then distance from the desk.</span></li>
+      <li><b>Wake you up</b><span>Slump for 10 seconds, or finish a session: motor and LED.</span></li>
+      <li><b>Report here</b><span>Every few seconds, over Wi-Fi to the laptop.</span></li>
+      <li><b>Learn</b><span>Sessions build into insights.</span></li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><span class="label">Common Sense · Smart study desk</span><span class="label">Runs on your own laptop</span></div>
+</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const POLL_MS = 2000;
+const ALERTS = {
+  temp_low: "Too cold", temp_high: "Too warm", humidity_low: "Air too dry", humidity_high: "Air too humid",
+  noise_high: "Too loud for focus", too_close: "Too close, sit upright", too_far: "Too far from the desk",
+};
+const FAILURES = {
+  dht_failure: "DHT11 (temperature and humidity) is not responding",
+  ultrasonic_failure: "Distance sensor is not responding",
+  noise_failure: "Noise sensor looks disconnected",
+  device_offline: "Desk is offline",
+};
+const SHORT_ALERTS = { temp_low: "Cold", temp_high: "Warm", humidity_low: "Dry air", humidity_high: "Humid", noise_high: "Noise", too_close: "Too close", too_far: "Too far" };
+const REASONS = { completed: "Completed", reset: "Reset", abandoned: "Abandoned", restarted: "Restarted", interrupted: "Interrupted" };
+const TIMER = {
+  running: "Focusing", paused: "Paused", ready: "Ready to start on the desk",
+  idle: "Set a time with the desk buttons", finished: "Time's up",
+};
+const FIELDS = {
+  temp_min_c: ["Lowest", "°C", "Colder than this is an alert"],
+  temp_max_c: ["Highest", "°C", "Warmer than this is an alert"],
+  humidity_min_pct: ["Lowest", "%", "Drier than this is an alert"],
+  humidity_max_pct: ["Highest", "%", "More humid than this is an alert"],
+  dist_min_cm: ["Closest", "cm", "Closer means slumping"],
+  dist_max_cm: ["Farthest", "cm", "Farther means leaning away"],
+  noise_max_db: ["Loudest", "dB", "Louder than this is an alert"],
+  dht_every_s: ["Air check every", "s", "How often the DHT11 reads"],
+  dist_every_ms: ["Distance check every", "ms", "How often the ultrasonic measures"],
+  report_every_s: ["Desk reports every", "s", "How often this site gets new readings"],
+};
+
+let settings = null;   // last GET /settings
+let pollTimer = null;
+let lastState = null;
+
+// ---------- api ----------
+async function api(path, options = {}) {
+  const init = { credentials: "same-origin", ...options };
+  if (init.body !== undefined) init.headers = { "Content-Type": "application/json" };
+  let res;
+  try { res = await fetch(path, init); } catch { throw { network: true }; }
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== "/api/v1/login") { showLogin(); throw { status: 401 }; }
+  if (!res.ok) throw { status: res.status, error: body.error || {} };
+  return body;
+}
+
+// ---------- helpers ----------
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") node.className = v; else if (k === "text") node.textContent = v; else node.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid != null) node.append(kid);
+  return node;
+}
+const fmtNum = (v, digits = 0) => v == null ? "—" : Number(v).toFixed(digits);
+const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+const when = (iso) => iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const mins = (s) => s < 60 ? "under 1 min" : `${Math.round(s / 60)} min`;
+
+// ---------- routing ----------
+const VIEWS = ["desk", "calibrate", "insights", "explore"];
+function route() {
+  if (!$("view-login").hidden) return;
+  const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "desk";
+  for (const v of VIEWS) $(`view-${v}`).hidden = v !== name;
+  document.querySelectorAll("#links a").forEach((a) => a.toggleAttribute("aria-current", a.hash === `#${name}`));
+  document.querySelectorAll("#links a[aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
+  if (name === "calibrate") loadSettings();
+  if (name === "insights") loadInsights();
+  observeReveals();
+  window.scrollTo({ top: 0 });
+}
+window.addEventListener("hashchange", route);
+
+function showLogin() {
+  clearInterval(pollTimer); pollTimer = null;
+  for (const v of VIEWS) $(`view-${v}`).hidden = true;
+  $("view-login").hidden = false;
+  $("links").hidden = $("conn").hidden = $("logout").hidden = true;
+  $("banners").replaceChildren();
+  $("password").focus();
+}
+function showApp() {
+  $("view-login").hidden = true;
+  $("links").hidden = $("conn").hidden = $("logout").hidden = false;
+  route();
+  poll();
+  pollTimer = setInterval(poll, POLL_MS);
+  loadSettings(false);
+}
+
+// ---------- login ----------
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = $("password").value;
+  $("pwErr").textContent = ""; $("pwField").classList.remove("invalid");
+  if (!pw) { $("pwErr").textContent = "Enter the password."; $("pwField").classList.add("invalid"); return; }
+  $("loginBtn").disabled = true;
+  try {
+    await api("/api/v1/login", { method: "POST", body: JSON.stringify({ password: pw }) });
+    $("password").value = "";
+    showApp();
+  } catch (err) {
+    $("pwField").classList.add("invalid");
+    $("pwErr").textContent = err.network ? "Can't reach the desk server. Is the backend running?"
+      : err.status === 429 ? "Too many attempts. Wait a minute, then try again."
+      : "That password didn't match.";
+  } finally { $("loginBtn").disabled = false; }
+});
+$("logout").addEventListener("click", async () => {
+  await api("/api/v1/logout", { method: "POST" }).catch(() => {});
+  showLogin();
+});
+
+// ---------- live state ----------
+async function poll() {
+  try {
+    const st = await api("/api/v1/state");
+    lastState = st;
+    renderState(st);
+  } catch (err) {
+    if (err.status === 401) return;
+    renderBanners([{ text: "Can't reach the desk server. Check that the backend is still running.", label: "Server" }]);
+    setConn(false, "No server");
+  }
+}
+
+function setConn(online, text) {
+  $("conn").classList.toggle("online", online);
+  $("connText").textContent = text;
+}
+
+function renderBanners(items) {
+  $("banners").replaceChildren(...items.map((b) =>
+    el("div", { class: `banner ${b.kind || ""}` }, el("b", { text: b.label }), el("span", { text: b.text }))));
+}
+
+function renderState(st) {
+  const online = st.device.online;
+  setConn(online, online ? "Desk online" : "Desk offline");
+  const banners = [];
+  if (st.alarm_active) banners.push(st.timer && st.timer.state === "finished"
+    ? { kind: "timeup", label: "Time's up", text: "Session complete. Press any desk button to stop the alarm." }
+    : { kind: "timeup", label: "Wake up", text: "You have been slumped over the desk for 10 seconds. Press any desk button to stop the alarm." });
+  for (const e of st.open_errors) {
+    let text = FAILURES[e.kind] || e.kind;
+    if (e.kind === "device_offline") {
+      text += st.device.last_seen_s_ago == null ? ". Waiting for its first report." : `. Last report ${st.device.last_seen_s_ago} s ago.`;
+    } else if (e.since) text += ` since ${when(e.since)}.`;
+    banners.push({ label: e.kind === "device_offline" ? "Offline" : "Sensor", text });
+  }
+  renderBanners(banners);
+
+  $("techSeen").textContent = st.device.last_seen_s_ago == null ? "No report yet" : `Last report ${st.device.last_seen_s_ago} s ago`;
+  $("techApplied").textContent = st.device.last_seen_s_ago == null ? "Waiting for the desk" : st.settings_applied ? `Settings v${st.settings_version} on desk` : "Desk is picking up new settings";
+
+  const t = st.timer;
+  if (t) {
+    $("timerTime").textContent = mmss(t.remaining_s);
+    $("timerBar").style.width = t.planned_s ? `${Math.min(100, 100 * (1 - t.remaining_s / t.planned_s))}%` : "0%";
+    $("timerState").textContent = online ? TIMER[t.state] : "Last known, desk offline";
+  }
+
+  const r = st.readings, alerts = new Set(st.alerts), health = st.health || {};
+  const card = (id, value, stateText, isAlert, isOff) => {
+    $(`v-${id}`).replaceChildren(...value);
+    $(`s-${id}`).textContent = stateText;
+    $(`card-${id}`).classList.toggle("is-alert", isAlert);
+    $(`card-${id}`).classList.toggle("is-off", isOff);
+  };
+  const off = !online;
+  const unit = (n, u) => [document.createTextNode(n), el("small", { text: u })];
+
+  const airAlert = ["temp_low", "temp_high", "humidity_low", "humidity_high"].find((a) => alerts.has(a));
+  card("air", r.temp_c == null ? ["—"] : [...unit(fmtNum(r.temp_c, 1), "°C"), document.createTextNode(" "), ...unit(fmtNum(r.humidity_pct), "%")],
+    off ? "Desk offline" : health.dht === "fail" ? "Sensor not responding" : airAlert ? ALERTS[airAlert] : r.temp_c == null ? "Waiting for a reading" : "Comfortable",
+    !off && (!!airAlert || health.dht === "fail"), off || r.temp_c == null);
+
+  card("sound", r.noise_db_est == null ? ["—"] : unit(fmtNum(r.noise_db_est), "dB"),
+    off ? "Desk offline" : health.noise === "fail" ? "Sensor looks disconnected" : alerts.has("noise_high") ? ALERTS.noise_high : "Quiet enough",
+    !off && (alerts.has("noise_high") || health.noise === "fail"), off || r.noise_db_est == null);
+
+  const postureAlert = ["too_close", "too_far"].find((a) => alerts.has(a));
+  card("posture", r.distance_cm == null ? ["—"] : unit(fmtNum(r.distance_cm), "cm"),
+    off ? "Desk offline" : health.ultrasonic === "fail" ? "Sensor not responding" : !r.present ? "Nobody at the desk" : postureAlert ? ALERTS[postureAlert] : r.distance_cm == null ? "No echo" : "Good distance",
+    !off && (!!postureAlert || health.ultrasonic === "fail"), off || r.distance_cm == null);
+
+  card("presence", [document.createTextNode(r.present == null ? "—" : r.present ? "Here" : "Away")],
+    off ? "Desk offline" : r.present ? "Someone is at the desk" : "No motion for a minute", false, off || r.present == null);
+}
+
+function renderRanges() {
+  if (!settings) return;
+  const s = settings.settings;
+  $("r-air").textContent = `${s.temp_min_c}–${s.temp_max_c} °C · ${s.humidity_min_pct}–${s.humidity_max_pct} %`;
+  $("r-sound").textContent = `Up to ${s.noise_max_db} dB`;
+  $("r-posture").textContent = `${s.dist_min_cm}–${s.dist_max_cm} cm`;
+}
+
+// ---------- calibrate ----------
+function buildForm() {
+  document.querySelectorAll("[data-pair]").forEach((pair) => {
+    pair.replaceChildren(...pair.dataset.pair.split(",").map((key) => {
+      const [label, u, hint] = FIELDS[key];
+      const b = settings.bounds[key];
+      const input = el("input", { id: `f-${key}`, name: key, type: "number", inputmode: "decimal",
+        min: b.min, max: b.max, step: b.integer ? 1 : 0.5, required: "" });
+      return el("div", { class: "field", id: `fld-${key}` },
+        el("label", { for: `f-${key}`, text: label }),
+        el("div", { class: "box" }, input, el("span", { class: "unit", text: u })),
+        el("span", { class: "hint", text: `${hint}. Default ${settings.defaults[key]}, allowed ${b.min}–${b.max}.` }),
+        el("span", { class: "err", id: `err-${key}` }));
+    }));
+  });
+}
+function fillForm(values) {
+  for (const [k, v] of Object.entries(values)) { const i = $(`f-${k}`); if (i) i.value = v; }
+}
+function clearErrors() {
+  document.querySelectorAll(".field.invalid").forEach((f) => f.classList.remove("invalid"));
+  document.querySelectorAll(".field .err").forEach((e) => { if (e.id !== "pwErr") e.textContent = ""; });
+}
+function showErrors(fields) {
+  for (const [k, msg] of Object.entries(fields || {})) {
+    const f = $(`fld-${k}`); if (!f) continue;
+    f.classList.add("invalid");
+    $(`err-${k}`).textContent = msg.replace(/_/g, " ");
+  }
+}
+let formBuilt = false;
+async function loadSettings(fill = true) {
+  try {
+    settings = await api("/api/v1/settings");
+    renderRanges();
+    if (!formBuilt) { buildForm(); formBuilt = true; fill = true; }
+    if (fill) { fillForm(settings.settings); clearErrors(); $("calStatus").textContent = ""; }
+  } catch (err) {
+    if (err.status !== 401) $("calStatus").textContent = "Couldn't load settings. Try again in a moment.";
+  }
+}
+$("calForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearErrors();
+  const patch = {}, local = {};
+  for (const key of Object.keys(FIELDS)) {
+    const raw = $(`f-${key}`).value.trim();
+    if (raw === "") { local[key] = "Enter a number"; continue; }   // never turn an empty box into 0
+    const n = Number(raw);
+    if (!Number.isFinite(n)) { local[key] = "Enter a number"; continue; }
+    patch[key] = n;
+  }
+  const status = $("calStatus");
+  status.classList.remove("bad");
+  if (Object.keys(local).length) { showErrors(local); status.textContent = "Check the highlighted fields."; status.classList.add("bad"); return; }
+  $("saveBtn").disabled = true; status.textContent = "Saving…";
+  try {
+    settings = await api("/api/v1/settings", { method: "PUT", body: JSON.stringify(patch) });
+    renderRanges();
+    status.textContent = `Saved. The desk picks it up within a few seconds.`;
+  } catch (err) {
+    status.classList.add("bad");
+    if (err.status === 422) { showErrors(err.error.fields); status.textContent = "Nothing was saved. Check the highlighted fields."; }
+    else if (err.status !== 401) status.textContent = "Couldn't save. Your changes are still here; try again.";
+  } finally { $("saveBtn").disabled = false; }
+});
+$("resetBtn").addEventListener("click", async () => {
+  const status = $("calStatus"); status.classList.remove("bad");
+  try {
+    settings = await api("/api/v1/settings/reset", { method: "POST", body: "{}" });
+    fillForm(settings.settings); clearErrors(); renderRanges();
+    status.textContent = "Back to the default ranges.";
+  } catch (err) {
+    if (err.status !== 401) { status.classList.add("bad"); status.textContent = "Couldn't reset. Try again."; }
+  }
+});
+
+// ---------- insights ----------
+async function loadInsights() {
+  const stats = $("stats"), suggest = $("suggest");
+  stats.replaceChildren(el("p", { class: "empty", text: "Loading…" }));
+  suggest.replaceChildren();
+  try {
+    const [ins, ses, errs] = await Promise.all([
+      api("/api/v1/insights"), api("/api/v1/sessions?limit=10"), api("/api/v1/errors?limit=10"),
+    ]);
+    const s = ins.stats;
+    if (!s) {
+      stats.replaceChildren(el("p", { class: "empty", style: "grid-column:1/-1", text: "No finished sessions yet. Set a time on the desk and start studying; this page fills in as you go." }));
+    } else {
+      const stat = (label, value) => el("div", { class: "stat" }, el("span", { class: "label", text: label }), el("div", { class: "big", text: value }));
+      const tod = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" };
+      stats.replaceChildren(
+        stat("Completed", `${Math.round(s.completion_rate * 100)}%`),
+        stat("Avg focus", `${s.avg_focus_min} min`),
+        stat("Avg planned", `${s.avg_planned_min} min`),
+        stat("At the desk", s.present_ratio == null ? "—" : `${Math.round(s.present_ratio * 100)}%`),
+        stat("Best time", s.best_time_of_day ? tod[s.best_time_of_day] : "—"),
+        stat("Top alert", s.most_common_alert ? SHORT_ALERTS[s.most_common_alert] : "None"));
+    }
+    if (ins.suggestions.length) {
+      suggest.replaceChildren(...ins.suggestions.map((g) => el("article", {}, el("p", { text: g.text }), el("p", { class: "ev", text: g.evidence }))));
+    } else if (ins.sessions_counted < ins.min_sessions) {
+      const left = ins.min_sessions - ins.sessions_counted;
+      suggest.replaceChildren(el("p", { class: "empty", text: `Suggestions appear after ${ins.min_sessions} sessions. ${left} to go.` }));
+    } else {
+      suggest.replaceChildren(el("p", { class: "empty", text: "No patterns stand out yet. Keep going." }));
+    }
+
+    $("sessions").replaceChildren(...(ses.sessions.length ? ses.sessions.map((x) => el("li", {},
+      el("div", {}, el("div", { text: when(x.started_at) }), el("div", { class: "sub", text: `${mins(x.focus_s)} focused of ${mins(x.planned_s)} planned` })),
+      el("span", { class: `tag ${x.ended_reason === "completed" ? "done" : ""}`, text: REASONS[x.ended_reason] || x.ended_reason }))) :
+      [el("li", { class: "empty", text: "No sessions yet." })]));
+
+    $("errors").replaceChildren(...(errs.errors.length ? errs.errors.map((x) => el("li", {},
+      el("div", {}, el("div", { text: FAILURES[x.kind] || x.kind }), el("div", { class: "sub", text: when(x.started_at) })),
+      el("span", { class: "tag", text: x.ended_at ? "Resolved" : "Ongoing" }))) :
+      [el("li", { class: "empty", text: "No sensor problems recorded." })]));
+  } catch (err) {
+    if (err.status !== 401) stats.replaceChildren(el("p", { class: "empty", text: "Couldn't load insights. Try again in a moment." }));
+  }
+}
+
+// ---------- reveal on scroll ----------
+const io = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+}, { threshold: 0.12 }) : null;
+function observeReveals() {
+  document.querySelectorAll(".view:not([hidden]) .reveal:not(.in)").forEach((n) => io ? io.observe(n) : n.classList.add("in"));
+}
+
+// ---------- start: try the session cookie first ----------
+api("/api/v1/state").then(() => showApp()).catch((err) => {
+  if (err.status !== 401) showLogin();
+});
+</script>
+</body>
+</html>

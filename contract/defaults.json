@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "temp_min_c":       { "default": 20,  "min": 10,  "max": 30 },
+    "temp_max_c":       { "default": 24,  "min": 15,  "max": 35 },
+    "humidity_min_pct": { "default": 40,  "min": 20,  "max": 60 },
+    "humidity_max_pct": { "default": 60,  "min": 40,  "max": 90 },
+    "noise_max_db":     { "default": 35,  "min": 30,  "max": 90 },
+    "dist_min_cm":      { "default": 35,  "min": 10,  "max": 60 },
+    "dist_max_cm":      { "default": 50,  "min": 30,  "max": 150 },
+    "dht_every_s":      { "default": 60,  "min": 2,   "max": 600,  "integer": true },
+    "dist_every_ms":    { "default": 500, "min": 100, "max": 5000, "integer": true },
+    "report_every_s":   { "default": 3,   "min": 2,   "max": 30,   "integer": true }
+  },
+  "rules": [
+    { "low": "temp_min_c",       "high": "temp_max_c",       "gap": 1 },
+    { "low": "humidity_min_pct", "high": "humidity_max_pct", "gap": 5 },
+    { "low": "dist_min_cm",      "high": "dist_max_cm",      "gap": 5 }
+  ]
+}
